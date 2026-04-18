@@ -1,0 +1,21 @@
+info:
+  name: DeleteLesson
+  type: http
+  seq: 10
+
+http:
+  method: DELETE
+  url: "{{base_url}}/lessons?id=17"
+  params:
+    - name: id
+      value: "17"
+      type: query
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

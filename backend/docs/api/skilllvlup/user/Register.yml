@@ -1,0 +1,31 @@
+info:
+  name: Register
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{base_url}}/register"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "robloxdaniel2026@gmail.com",
+        "password": "megacoolpassword",
+        "name": "Ivanchik",
+        "avatar_url": "https://example.com/avatar.jpg",
+        "preferences": [
+          "ROBLOX LUA",
+          "HelloWorld",
+          "1C"
+        ],
+        "secret_question": "Твой любимый роблоксер?",
+        "secret_answer": "PozziBros"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

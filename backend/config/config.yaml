@@ -1,0 +1,7 @@
+app:
+  port: "8080"
+  jwt_secret: "very-secret-key"
+  jwt_ttl: "24h"
+
+postgres:
+  url: "postgres://user:password@localhost:5432/skilllvlup?sslmode=disable"

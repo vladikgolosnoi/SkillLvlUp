@@ -1,0 +1,21 @@
+info:
+  name: DeleteCourse
+  type: http
+  seq: 6
+
+http:
+  method: DELETE
+  url: "{{base_url}}/courses?id=6"
+  params:
+    - name: id
+      value: "6"
+      type: query
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

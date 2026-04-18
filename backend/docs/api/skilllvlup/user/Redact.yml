@@ -1,0 +1,29 @@
+info:
+  name: Redact
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: "{{base_url}}/me"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Daniel2026Cool",
+        "preferences": [
+          "Roblox Gamer",
+          "Roblox Lua",
+          "Roblox Streamer",
+          "Roblox Noob"
+        ]
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

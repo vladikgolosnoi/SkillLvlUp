@@ -1,0 +1,27 @@
+version: "3"
+
+tasks:
+  up:
+    desc: Start database
+    cmds:
+      - docker-compose up -d
+
+  down:
+    desc: Stop database
+    cmds:
+      - docker-compose down
+
+  migrate:
+    desc: "Run migrations (usage: task migrate -- -direction=up(or down))"
+    cmds:
+      - go run cmd/migration/main.go {{.CLI_ARGS}}
+
+  migrate-reset:
+    desc: Full reset (Drop + Up)
+    cmds:
+      - go run cmd/migration/main.go -direction=reset
+
+  run:
+    desc: Run application
+    cmds:
+      - go run cmd/app/main.go

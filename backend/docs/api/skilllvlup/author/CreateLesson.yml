@@ -1,0 +1,29 @@
+info:
+  name: CreateLesson
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{base_url}}/modules/lessons?module_id=1"
+  params:
+    - name: module_id
+      value: "1"
+      type: query
+  body:
+    type: json
+    data: |
+      {
+        "title": "Урок 1.1: Что такое Clean Architecture?",
+        "content_text": "# Введение\n\nЧистая архитектура — это паттерн, предложенный Робертом Мартином (Дядя Боб).\n\n## Основные принципы:\n1. Независимость от фреймворков.\n2. Тестируемость.\n3. Независимость от UI.\n\n```go\nfmt.Println(\"Hello, World!\")\n```",
+        "order_index": 1
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

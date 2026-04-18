@@ -1,0 +1,21 @@
+info:
+  name: CompleteLesson
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{base_url}}/lessons?id=3"
+  params:
+    - name: id
+      value: "3"
+      type: query
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

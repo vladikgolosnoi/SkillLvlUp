@@ -1,0 +1,28 @@
+info:
+  name: UpdateModule
+  type: http
+  seq: 7
+
+http:
+  method: PATCH
+  url: "{{base_url}}/modules?id=16"
+  params:
+    - name: id
+      value: "16"
+      type: query
+  body:
+    type: json
+    data: |
+      {
+        "title": "Обновленное название модуля",
+        "order_index": 2
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

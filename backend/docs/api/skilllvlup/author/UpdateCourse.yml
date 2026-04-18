@@ -1,0 +1,27 @@
+info:
+  name: UpdateCourse
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: "{{base_url}}/courses?id=1"
+  params:
+    - name: id
+      value: "1"
+      type: query
+  body:
+    type: json
+    data: |
+      {
+        "title": "Обновленное название курса"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

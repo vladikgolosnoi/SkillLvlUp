@@ -1,0 +1,28 @@
+info:
+  name: UpdateLesson
+  type: http
+  seq: 9
+
+http:
+  method: PATCH
+  url: "{{base_url}}/lessons?id=1"
+  params:
+    - name: id
+      value: "1"
+      type: query
+  body:
+    type: json
+    data: |
+      {
+        "title": "Обновленное название урока",
+        "content_text": "Новый текст"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

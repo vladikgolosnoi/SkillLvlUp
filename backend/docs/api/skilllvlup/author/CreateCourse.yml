@@ -1,0 +1,27 @@
+info:
+  name: CreateCourse
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{base_url}}/courses"
+  body:
+    type: json
+    data: |
+      {
+        "category_id": 1,
+        "title": "Новый курс по архитектуре",
+        "description": "Продвинутые паттерны проектирования",
+        "complexity": "advanced",
+        "cover_url": "https://example.com/advanced.jpg"
+      }
+  auth:
+    type: bearer
+    token: "{{token}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
