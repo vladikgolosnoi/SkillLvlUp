@@ -1598,8 +1598,7 @@ function App() {
             <Icon name="spark" />
           </span>
           <span className="brand-copy">
-            <small>SkillLvlUp</small>
-            <strong>Фронтенд</strong>
+            <strong>SkillLvlUp</strong>
           </span>
         </button>
 
