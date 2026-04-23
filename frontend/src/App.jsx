@@ -40,6 +40,8 @@ const defaultCourse = {
 const defaultCategory = { name: '', description: '' }
 const defaultModule = { title: '', order_index: 1 }
 const defaultLesson = { title: '', content_text: '', order_index: 1 }
+const defaultModuleEdit = { title: '', order_index: 1 }
+const defaultLessonEdit = { title: '', content_text: '', order_index: 1 }
 
 function Icon({ name }) {
   const icons = {
@@ -227,6 +229,10 @@ function App() {
   const [categoryForm, setCategoryForm] = useState(defaultCategory)
   const [moduleDrafts, setModuleDrafts] = useState({})
   const [lessonDrafts, setLessonDrafts] = useState({})
+  const [editingModuleId, setEditingModuleId] = useState(null)
+  const [editingLessonId, setEditingLessonId] = useState(null)
+  const [moduleEditDrafts, setModuleEditDrafts] = useState({})
+  const [lessonEditDrafts, setLessonEditDrafts] = useState({})
 
   const api = useMemo(() => createApiClient(baseUrl, () => token), [baseUrl, token])
 
@@ -587,6 +593,24 @@ function App() {
     }, 'Модуль удален.')
   }
 
+  async function handleUpdateModule(event, moduleId) {
+    event.preventDefault()
+    const draft = moduleEditDrafts[moduleId]
+    if (!draft) return
+
+    await runTask(async () => {
+      await api.updateModule(moduleId, {
+        title: draft.title,
+        order_index: Number(draft.order_index),
+      })
+      if (selectedCourse) {
+        const structure = await api.getCourseStructure(selectedCourse.id, true)
+        setCourseStructure(structure)
+      }
+      setEditingModuleId(null)
+    }, 'Модуль обновлен.')
+  }
+
   async function handleDeleteLesson(lessonId) {
     await runTask(async () => {
       await api.deleteLesson(lessonId)
@@ -598,6 +622,55 @@ function App() {
         setSelectedLesson(null)
       }
     }, 'Урок удален.')
+  }
+
+  async function handleStartLessonEdit(lesson) {
+    await runTask(async () => {
+      const fullLesson = await api.getLesson(lesson.id)
+      setLessonEditDrafts((current) => ({
+        ...current,
+        [lesson.id]: {
+          title: fullLesson.title,
+          content_text: fullLesson.content_text || '',
+          order_index: fullLesson.order_index || 1,
+        },
+      }))
+      setEditingLessonId(lesson.id)
+    })
+  }
+
+  async function handleUpdateLesson(event, lessonId) {
+    event.preventDefault()
+    const draft = lessonEditDrafts[lessonId]
+    if (!draft) return
+
+    await runTask(async () => {
+      await api.updateLesson(lessonId, {
+        title: draft.title,
+        content_text: draft.content_text,
+        order_index: Number(draft.order_index),
+      })
+      if (selectedCourse) {
+        const structure = await api.getCourseStructure(selectedCourse.id, true)
+        setCourseStructure(structure)
+      }
+      if (selectedLesson?.id === lessonId) {
+        const refreshedLesson = await api.getLesson(lessonId)
+        setSelectedLesson(refreshedLesson)
+      }
+      setEditingLessonId(null)
+    }, 'Урок обновлен.')
+  }
+
+  function startModuleEdit(module) {
+    setModuleEditDrafts((current) => ({
+      ...current,
+      [module.id]: {
+        title: module.title,
+        order_index: module.order_index,
+      },
+    }))
+    setEditingModuleId(module.id)
   }
 
   function startCourseEdit(course) {
@@ -1100,10 +1173,54 @@ function App() {
                               <strong>{module.title}</strong>
                                 <small>порядок {module.order_index}</small>
                               </div>
-                            <button type="button" className="ghost-button" onClick={() => handleDeleteModule(module.id)} title="Удалить модуль">
-                              <Icon name="trash" />
-                            </button>
+                            <div className="icon-actions">
+                              <button type="button" className="ghost-button" onClick={() => startModuleEdit(module)} title="Редактировать модуль">
+                                <Icon name="edit" />
+                              </button>
+                              <button type="button" className="ghost-button" onClick={() => handleDeleteModule(module.id)} title="Удалить модуль">
+                                <Icon name="trash" />
+                              </button>
+                            </div>
                           </header>
+
+                          {editingModuleId === module.id ? (
+                            <form className="inline-form edit-form" onSubmit={(event) => handleUpdateModule(event, module.id)}>
+                              <input
+                                placeholder="Название модуля"
+                                value={(moduleEditDrafts[module.id] || defaultModuleEdit).title}
+                                onChange={(event) =>
+                                  setModuleEditDrafts((current) => ({
+                                    ...current,
+                                    [module.id]: {
+                                      ...(current[module.id] || defaultModuleEdit),
+                                      title: event.target.value,
+                                    },
+                                  }))
+                                }
+                              />
+                              <input
+                                type="number"
+                                min="1"
+                                value={(moduleEditDrafts[module.id] || defaultModuleEdit).order_index}
+                                onChange={(event) =>
+                                  setModuleEditDrafts((current) => ({
+                                    ...current,
+                                    [module.id]: {
+                                      ...(current[module.id] || defaultModuleEdit),
+                                      order_index: event.target.value,
+                                    },
+                                  }))
+                                }
+                              />
+                              <button type="submit" className="secondary-button">
+                                <Icon name="check" />
+                                <span>Сохранить</span>
+                              </button>
+                              <button type="button" className="ghost-button" onClick={() => setEditingModuleId(null)} title="Отменить">
+                                <Icon name="trash" />
+                              </button>
+                            </form>
+                          ) : null}
 
                           <form className="lesson-composer" onSubmit={(event) => handleLessonSubmit(event, module.id)}>
                             <input
@@ -1155,13 +1272,77 @@ function App() {
 
                           <div className="lesson-chip-list">
                             {module.lessons.map((lesson) => (
-                              <div key={lesson.id} className="lesson-chip">
-                                <button type="button" onClick={() => handleOpenLesson(lesson.id)}>
-                                  {lesson.title}
-                                </button>
-                                <button type="button" className="ghost-button" onClick={() => handleDeleteLesson(lesson.id)} title="Удалить урок">
-                                  <Icon name="trash" />
-                                </button>
+                              <div key={lesson.id} className="lesson-card">
+                                {editingLessonId === lesson.id ? (
+                                  <form className="lesson-edit-form" onSubmit={(event) => handleUpdateLesson(event, lesson.id)}>
+                                    <div className="lesson-edit-grid">
+                                      <input
+                                        placeholder="Название урока"
+                                        value={(lessonEditDrafts[lesson.id] || defaultLessonEdit).title}
+                                        onChange={(event) =>
+                                          setLessonEditDrafts((current) => ({
+                                            ...current,
+                                            [lesson.id]: {
+                                              ...(current[lesson.id] || defaultLessonEdit),
+                                              title: event.target.value,
+                                            },
+                                          }))
+                                        }
+                                      />
+                                      <input
+                                        type="number"
+                                        min="1"
+                                        value={(lessonEditDrafts[lesson.id] || defaultLessonEdit).order_index}
+                                        onChange={(event) =>
+                                          setLessonEditDrafts((current) => ({
+                                            ...current,
+                                            [lesson.id]: {
+                                              ...(current[lesson.id] || defaultLessonEdit),
+                                              order_index: event.target.value,
+                                            },
+                                          }))
+                                        }
+                                      />
+                                    </div>
+                                    <textarea
+                                      rows="4"
+                                      placeholder="Markdown урока"
+                                      value={(lessonEditDrafts[lesson.id] || defaultLessonEdit).content_text}
+                                      onChange={(event) =>
+                                        setLessonEditDrafts((current) => ({
+                                          ...current,
+                                          [lesson.id]: {
+                                            ...(current[lesson.id] || defaultLessonEdit),
+                                            content_text: event.target.value,
+                                          },
+                                        }))
+                                      }
+                                    />
+                                    <div className="icon-actions">
+                                      <button type="submit" className="secondary-button">
+                                        <Icon name="check" />
+                                        <span>Сохранить</span>
+                                      </button>
+                                      <button type="button" className="ghost-button" onClick={() => setEditingLessonId(null)} title="Отменить">
+                                        <Icon name="trash" />
+                                      </button>
+                                    </div>
+                                  </form>
+                                ) : (
+                                  <div className="lesson-chip">
+                                    <button type="button" onClick={() => handleOpenLesson(lesson.id)}>
+                                      {lesson.title}
+                                    </button>
+                                    <div className="icon-actions">
+                                      <button type="button" className="ghost-button" onClick={() => void handleStartLessonEdit(lesson)} title="Редактировать урок">
+                                        <Icon name="edit" />
+                                      </button>
+                                      <button type="button" className="ghost-button" onClick={() => handleDeleteLesson(lesson.id)} title="Удалить урок">
+                                        <Icon name="trash" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
                               </div>
                             ))}
                           </div>

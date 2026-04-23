@@ -459,12 +459,36 @@
   grid-template-columns: minmax(0, 1fr) 5rem auto;
 }
 
+.edit-form {
+  grid-template-columns: minmax(0, 1fr) 5rem auto auto;
+}
+
 .lesson-composer textarea {
   grid-column: 1 / -1;
 }
 
+.lesson-card {
+  display: grid;
+  gap: 0.55rem;
+}
+
 .lesson-chip {
   gap: 0.55rem;
+}
+
+.lesson-edit-form {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.7rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.lesson-edit-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) 6rem;
 }
 
 .profile-layout {
