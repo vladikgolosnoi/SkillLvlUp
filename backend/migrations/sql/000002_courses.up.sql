@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS courses (
 INSERT INTO courses (id, author_id, category_id, title, description, complexity, cover_url) VALUES
 (1, 1, 1, 'Основы Golang', 'Изучаем основы языка Go с нуля.', 'beginner', 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4'),
 (2, 1, 1, 'Clean Architecture на Go', 'Продвинутый курс по проектированию систем.', 'advanced', 'https://images.unsplash.com/photo-1508921912186-1d1a45ebb3c1'),
-(3, 1, 2, 'UI/UX Дизайн в Figma', 'Создаем современные интерфейсы.', 'intermediate', 'https://images.unsplash.com/photo-1541462608141-ad511a7358e3'),
+(3, 1, 2, 'UI/UX Дизайн в Figma', 'Создаем современные интерфейсы.', 'intermediate', 'https://cityhost.ua/upload_img/blog5fd0b739cd195_grafichestiy-deign-reklamy-pic-2-1800.jpg'),
 (4, 1, 3, 'Digital Маркетинг 2026', 'Тренды и инструменты продвижения.', 'beginner', 'https://images.unsplash.com/photo-1460925895917-afdab827c52f'),
 (5, 1, 1, 'Flutter для мобильной разработки', 'Кроссплатформенные приложения легко.', 'intermediate', 'https://images.unsplash.com/photo-1551650975-87deedd944c3')
 ON CONFLICT (id) DO NOTHING;

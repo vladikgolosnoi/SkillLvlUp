@@ -63,7 +63,7 @@ func (r *CourseRepo) GetAll(ctx context.Context, categoryID int64, complexity st
 	}
 	defer rows.Close()
 
-	var courses []entity.Course
+	courses := make([]entity.Course, 0)
 	for rows.Next() {
 		var c entity.Course
 		err := rows.Scan(&c.ID, &c.AuthorID, &c.CategoryID, &c.Title, &c.Description, &c.Complexity, &c.CoverURL,
@@ -124,7 +124,7 @@ func (r *CourseRepo) GetModulesByCourseID(ctx context.Context, courseID int64) (
 	}
 	defer rows.Close()
 
-	var modules []entity.Module
+	modules := make([]entity.Module, 0)
 	for rows.Next() {
 		var m entity.Module
 		err := rows.Scan(&m.ID, &m.CourseID, &m.Title, &m.OrderIndex, &m.CreatedAt)
@@ -172,7 +172,7 @@ func (r *CourseRepo) GetLessonsByModuleID(ctx context.Context, moduleID int64) (
 	}
 	defer rows.Close()
 
-	var lessons []entity.Lesson
+	lessons := make([]entity.Lesson, 0)
 	for rows.Next() {
 		var l entity.Lesson
 		err := rows.Scan(&l.ID, &l.ModuleID, &l.Title, &l.ContentText, &l.OrderIndex, &l.CreatedAt)
@@ -212,7 +212,7 @@ func (r *CourseRepo) GetEnrolledCourses(ctx context.Context, userID int64) ([]en
 	}
 	defer rows.Close()
 
-	var courses []entity.Course
+	courses := make([]entity.Course, 0)
 	for rows.Next() {
 		var c entity.Course
 		var total, completed int
@@ -273,7 +273,7 @@ func (r *CourseRepo) GetCreatedCourses(ctx context.Context, authorID int64) ([]e
 	}
 	defer rows.Close()
 
-	var courses []entity.Course
+	courses := make([]entity.Course, 0)
 	for rows.Next() {
 		var c entity.Course
 		err := rows.Scan(&c.ID, &c.AuthorID, &c.CategoryID, &c.Title, &c.Description, &c.Complexity, &c.CoverURL,

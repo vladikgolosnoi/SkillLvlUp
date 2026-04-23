@@ -22,7 +22,7 @@ func (r *CategoryRepo) GetAll(ctx context.Context) ([]entity.Category, error) {
 	}
 	defer rows.Close()
 
-	var categories []entity.Category
+	categories := make([]entity.Category, 0)
 	for rows.Next() {
 		var c entity.Category
 		err := rows.Scan(&c.ID, &c.Name, &c.Description)

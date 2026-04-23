@@ -152,6 +152,7 @@ function markdownToHtml(text) {
   if (!text) return '<p>Содержимое урока пока не добавлено.</p>'
 
   return text
+    .replace(/\\n/g, '\n')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -251,11 +252,11 @@ function App() {
   const navItems = [
     { path: '/', label: 'Главная', icon: 'home' },
     { path: '/catalog', label: 'Каталог', icon: 'search' },
-    { path: '/learn', label: 'Обучение', icon: 'book' },
-    { path: '/studio', label: 'Студия', icon: 'grid' },
-    { path: '/profile', label: 'Профиль', icon: 'settings' },
-    { path: '/auth', label: token ? 'Сессия' : 'Вход', icon: 'user' },
-  ]
+    token && { path: '/learn', label: 'Обучение', icon: 'book' },
+    token && { path: '/studio', label: 'Студия', icon: 'grid' },
+    token && { path: '/profile', label: 'Профиль', icon: 'settings' },
+    !token && { path: '/auth', label: 'Вход', icon: 'user' },
+  ].filter(Boolean)
 
   useEffect(() => {
     function onHashChange() {
@@ -296,13 +297,16 @@ function App() {
   const loadCatalog = useCallback(async () => {
     await runTask(async () => {
       const [categoriesData, coursesData] = await Promise.all([api.getCategories(), api.getCourses({})])
-      setCategories(categoriesData)
-      setCourses(coursesData)
-      if (!selectedCourse && coursesData[0]) {
-        setSelectedCourse(coursesData[0])
-      }
+      setCategories(categoriesData || [])
+      setCourses(coursesData || [])
+      setSelectedCourse(prev => {
+        if (!prev && coursesData[0]) {
+          return coursesData[0]
+        }
+        return prev
+      })
     })
-  }, [api, runTask, selectedCourse])
+  }, [api, runTask])
 
   const loadCourses = useCallback(async () => {
     await runTask(async () => {
@@ -310,13 +314,18 @@ function App() {
         category_id: filters.category_id || undefined,
         complexity: filters.complexity || undefined,
       })
-      setCourses(coursesData)
-      if (selectedCourse) {
-        const updated = coursesData.find((course) => course.id === selectedCourse.id)
-        setSelectedCourse(updated || coursesData[0] || null)
-      }
+      setCourses(coursesData || [])
+      setSelectedCourse(prev => {
+        if (prev) {
+          const updated = coursesData.find((course) => course.id === prev.id)
+          // If the course still exists in the filtered list, keep it (update data).
+          // Otherwise, select the first available course in the new list, or null.
+          return updated || coursesData[0] || null
+        }
+        return prev
+      })
     })
-  }, [api, filters.category_id, filters.complexity, runTask, selectedCourse])
+  }, [api, filters.category_id, filters.complexity, runTask])
 
   const hydratePrivateData = useCallback(async () => {
     await runTask(async () => {
@@ -327,8 +336,8 @@ function App() {
         avatar_url: me.avatar_url || '',
         preferences: (me.preferences || []).join(', '),
       })
-      setMyCourses(mine)
-      setCreatedCourses(created)
+      setMyCourses(mine || [])
+      setCreatedCourses(created || [])
     })
   }, [api, runTask])
 
@@ -398,7 +407,7 @@ function App() {
     await runTask(async () => {
       const [structure, author] = await Promise.all([
         api.getCourseStructure(course.id, Boolean(token)),
-        token ? api.getUser(course.author_id) : Promise.resolve(null),
+        api.getUser(course.author_id).catch(() => null),
       ])
       setCourseStructure(structure)
       setPublicAuthor(author)
@@ -430,7 +439,7 @@ function App() {
       ])
       setSelectedLesson({ ...lesson, is_completed: true })
       setCourseStructure(structure)
-      setMyCourses(mine)
+      setMyCourses(mine || [])
     }, 'Урок отмечен как завершенный.')
   }
 
@@ -439,7 +448,7 @@ function App() {
     await runTask(async () => {
       await api.enrollCourse(selectedCourse.id)
       const mine = await api.getMyCourses()
-      setMyCourses(mine)
+      setMyCourses(mine || [])
       navigate('/learn')
     }, 'Вы записались на курс.')
   }
@@ -547,7 +556,7 @@ function App() {
     await runTask(async () => {
       await api.createCategory(categoryForm)
       const categoriesData = await api.getCategories()
-      setCategories(categoriesData)
+      setCategories(categoriesData || [])
       setCategoryForm(defaultCategory)
     }, 'Категория создана.')
   }
@@ -698,7 +707,7 @@ function App() {
         <section className="home-hero">
           <div className="home-copy">
             <p className="eyebrow">Платформа SkillLvlUp</p>
-            <h1>Учебный фронтенд с аккуратной структурой и живым сценарием продукта.</h1>
+            <h1>Современная образовательная платформа для преподавателей и студентов.</h1>
             <p className="hero-body">
               Изучайте каталог, записывайтесь на курсы, проходите уроки, отслеживайте прогресс, выгружайте отчеты
               и управляйте контентом из отдельной авторской зоны.
@@ -710,7 +719,7 @@ function App() {
               </button>
               <button type="button" className="secondary-button" onClick={() => navigate(token ? '/learn' : '/auth')}>
                 <Icon name="book" />
-                <span>{token ? 'Продолжить обучение' : 'Открыть аккаунт'}</span>
+                <span>{token ? 'Продолжить обучение' : 'Войти'}</span>
               </button>
             </div>
             <div className="stats-row">
@@ -726,9 +735,9 @@ function App() {
 
         <section className="page-section">
           <SectionHeading
-            eyebrow="Что изменилось"
-            title="Главная страница теперь выглядит как продукт, а не как заготовка."
-            body="Каждый основной сценарий живет на своей странице, поэтому каталог, обучение, авторская работа и аккаунт больше не спорят друг с другом за внимание."
+            eyebrow="Возможности"
+            title="Платформа для вашего развития"
+            body="Учитесь у лучших авторов, проходите интерактивные курсы и создавайте собственные обучающие программы."
           />
           <div className="feature-grid">
             {[
@@ -748,7 +757,7 @@ function App() {
         <section className="page-section">
           <SectionHeading
             eyebrow="Подборка"
-            title="Курсы прямо из твоего бэка"
+            title="Популярные курсы"
             actions={
               <button type="button" className="secondary-button" onClick={() => navigate('/catalog')}>
                 <span>Открыть каталог</span>
@@ -818,30 +827,14 @@ function App() {
             </button>
           </div>
 
-          <div className="catalog-layout">
-            <div className="course-grid">
-              {filteredCourses.map((course) => (
-                <article
-                  key={course.id}
-                  className={`course-card ${selectedCourse?.id === course.id ? 'selected' : ''}`}
-                  onClick={() => handleSelectCourse(course)}
-                >
-                  <img src={normalizeCourseCover(course)} alt={course.title} />
-                  <div className="course-card-body">
-                    <div className="pill-row">
-                      <span className="pill">{course.complexity || 'mixed'}</span>
-                      <span className="pill muted">{course.enrollment_count} записались</span>
-                    </div>
-                    <h3>{course.title}</h3>
-                    <p>{course.description || 'Описание пока не добавлено.'}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-
-            <aside className="detail-panel">
-              {selectedCourse ? (
-                <>
+          <div className="catalog-layout-switch">
+            {selectedCourse ? (
+              <div className="course-detail-view">
+                <button type="button" className="ghost-button" onClick={() => setSelectedCourse(null)} style={{ marginBottom: '1rem', width: 'auto', padding: '0 1rem' }}>
+                  <span style={{ display: 'inline-block', transform: 'rotate(180deg)' }}><Icon name="arrowRight" /></span>
+                    <span style={{ marginLeft: '0.5rem' }}>Назад к каталогу</span>
+                </button>
+                <div className="detail-panel">
                   <div className="detail-cover">
                     <img src={normalizeCourseCover(selectedCourse)} alt={selectedCourse.title} />
                   </div>
@@ -855,13 +848,17 @@ function App() {
                     <div className="author-row">
                       <div className="avatar-shell">
                         <img
-                          src={publicAuthor?.avatar_url || 'https://i.pravatar.cc/160?img=12'}
+                          src={publicAuthor?.avatar_url || `https://api.dicebear.com/9.x/adventurer/svg?seed=${publicAuthor?.name || 'Author'}`}
                           alt={publicAuthor?.name || 'Автор'}
                         />
                       </div>
-                      <div>
+                      <div style={{ display: 'grid' }}>
                         <strong>{publicAuthor?.name || `Автор #${selectedCourse.author_id}`}</strong>
-                        <span>{publicAuthor?.email || 'Загрузи курс, чтобы посмотреть структуру.'}</span>
+                        {publicAuthor?.email ? (
+                          <a href={`mailto:${publicAuthor.email}`} style={{ color: '#8ca2c0', textDecoration: 'none' }}>Связаться с автором</a>
+                        ) : (
+                          <span style={{ color: '#8ca2c0' }}>Преподаватель курса</span>
+                        )}
                       </div>
                     </div>
                     <div className="cta-row">
@@ -880,9 +877,9 @@ function App() {
                       <section key={module.id} className="outline-module">
                         <header>
                           <strong>{module.title}</strong>
-                          <small>{module.lessons.length} уроков</small>
+                          <small>{(module.lessons || []).length} уроков</small>
                         </header>
-                        {module.lessons.map((lesson) => (
+                        {(module.lessons || []).map((lesson) => (
                           <button
                             key={lesson.id}
                             type="button"
@@ -900,12 +897,30 @@ function App() {
                         ))}
                       </section>
                     ))}
-                  </div>
-                </>
-              ) : (
-                <div className="empty-state">Выбери курс, чтобы загрузить структуру и данные автора.</div>
-              )}
-            </aside>
+                                      </div>
+                </div>
+              </div>
+            ) : (
+              <div className="course-grid">
+                {filteredCourses.map((course) => (
+                  <article
+                    key={course.id}
+                    className="course-card"
+                    onClick={() => handleSelectCourse(course)}
+                  >
+                    <img src={normalizeCourseCover(course)} alt={course.title} />
+                    <div className="course-card-body">
+                      <div className="pill-row">
+                        <span className="pill">{course.complexity || 'mixed'}</span>
+                        <span className="pill muted">{course.enrollment_count} записались</span>
+                      </div>
+                      <h3>{course.title}</h3>
+                      <p>{course.description || 'Описание пока не добавлено.'}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       </div>
@@ -948,7 +963,7 @@ function App() {
                 </article>
               ))
             ) : (
-              <div className="empty-state">Войди и запишись на курс, чтобы увидеть учебную панель.</div>
+              <div className="empty-state">Запишитесь на курс, чтобы начать обучение.</div>
             )}
           </div>
 
@@ -958,7 +973,7 @@ function App() {
               {(courseStructure?.modules || []).map((module) => (
                 <div key={module.id} className="lesson-group">
                   <strong>{module.title}</strong>
-                  {module.lessons.map((lesson) => (
+                  {(module.lessons || []).map((lesson) => (
                     <button key={lesson.id} type="button" onClick={() => handleOpenLesson(lesson.id)}>
                       <span>{lesson.title}</span>
                       {lesson.is_completed ? <Icon name="check" /> : null}
@@ -987,7 +1002,7 @@ function App() {
                   />
                 </>
               ) : (
-                <div className="empty-state">Открой курс из каталога или из блока прогресса, чтобы начать читать уроки.</div>
+                <div className="empty-state">Выберите урок из списка, чтобы начать обучение.</div>
               )}
             </article>
           </div>
@@ -1003,7 +1018,7 @@ function App() {
           <SectionHeading
             eyebrow="Студия"
             title="Рабочее пространство автора"
-            body="Создание курсов теперь вынесено на отдельную страницу, поэтому авторский сценарий ощущается как студия, а не как побочная задача."
+            body="Управление курсами, модулями и уроками."
           />
 
           <div className="studio-layout">
@@ -1134,6 +1149,7 @@ function App() {
                     <div className="structure-editor">
                       <form className="inline-form" onSubmit={(event) => handleModuleSubmit(event, course.id)}>
                         <input
+                            required
                             placeholder="Название нового модуля"
                           value={(moduleDrafts[course.id] || defaultModule).title}
                           onChange={(event) =>
@@ -1171,7 +1187,7 @@ function App() {
                           <header>
                             <div>
                               <strong>{module.title}</strong>
-                                <small>порядок {module.order_index}</small>
+                                <small>({module.order_index})</small>
                               </div>
                             <div className="icon-actions">
                               <button type="button" className="ghost-button" onClick={() => startModuleEdit(module)} title="Редактировать модуль">
@@ -1186,6 +1202,7 @@ function App() {
                           {editingModuleId === module.id ? (
                             <form className="inline-form edit-form" onSubmit={(event) => handleUpdateModule(event, module.id)}>
                               <input
+                                required
                                 placeholder="Название модуля"
                                 value={(moduleEditDrafts[module.id] || defaultModuleEdit).title}
                                 onChange={(event) =>
@@ -1224,6 +1241,7 @@ function App() {
 
                           <form className="lesson-composer" onSubmit={(event) => handleLessonSubmit(event, module.id)}>
                             <input
+                              required
                               placeholder="Название урока"
                               value={(lessonDrafts[module.id] || defaultLesson).title}
                               onChange={(event) =>
@@ -1271,7 +1289,7 @@ function App() {
                           </form>
 
                           <div className="lesson-chip-list">
-                            {module.lessons.map((lesson) => (
+                            {(module.lessons || []).map((lesson) => (
                               <div key={lesson.id} className="lesson-card">
                                 {editingLessonId === lesson.id ? (
                                   <form className="lesson-edit-form" onSubmit={(event) => handleUpdateLesson(event, lesson.id)}>
@@ -1353,7 +1371,7 @@ function App() {
                 </article>
               ))}
 
-              {!createdCourses.length && <div className="empty-state">Войди, чтобы пользоваться авторской студией.</div>}
+              {!createdCourses.length && <div className="empty-state">Создайте свой первый курс, чтобы начать преподавать.</div>}
             </div>
           </div>
         </section>
@@ -1368,7 +1386,7 @@ function App() {
           <SectionHeading
             eyebrow="Профиль"
             title="Настройки аккаунта и личные данные"
-            body="Редактирование профиля теперь живет на отдельной спокойной странице, отдельно от регистрации и восстановления доступа."
+            body="Управление личными данными."
           />
 
           <div className="profile-layout">
@@ -1376,10 +1394,10 @@ function App() {
               {profile ? (
                 <>
                   <div className="profile-head">
-                    <img src={profile.avatar_url || 'https://i.pravatar.cc/240?img=16'} alt={profile.name} />
-                    <div>
-                      <p className="eyebrow">Вы вошли</p>
-                      <h3>{profile.name}</h3>
+                    <img src={profile.avatar_url || `https://api.dicebear.com/9.x/adventurer/svg?seed=${profile.name || 'User'}`} alt={profile.name} />
+                    <div style={{ display: 'grid' }}>
+                      <p className="eyebrow">Ваш профиль</p>
+                      <h3 style={{ margin: 0 }}>{profile.name}</h3>
                       <span>{profile.email}</span>
                     </div>
                   </div>
@@ -1424,7 +1442,7 @@ function App() {
                 </>
               ) : (
                 <div className="empty-state">
-                  Сначала войди в аккаунт. Регистрация и восстановление доступа теперь находятся на отдельной странице.
+                  Пожалуйста, войдите в аккаунт для просмотра профиля.
                 </div>
               )}
             </section>
@@ -1463,7 +1481,7 @@ function App() {
             <p className="eyebrow">Доступ</p>
             <h1>{authMode === 'register' ? 'Создай учебный аккаунт' : authMode === 'reset' ? 'Восстанови доступ' : 'С возвращением'}</h1>
             <p className="section-body">
-              Отдельная страница входа без большого hero-изображения, только чистый и понятный путь в платформу.
+              Войдите или зарегистрируйтесь, чтобы получить полный доступ к платформе.
             </p>
           </div>
 
@@ -1619,18 +1637,21 @@ function App() {
         <div className="topbar-actions">
           {token ? (
             <>
-              <button type="button" className="secondary-button compact-button" onClick={() => navigate('/profile')}>
+              <button type="button" className="secondary-button compact-button" onClick={() => navigate('/profile')} style={{ gap: '0.5rem', paddingLeft: '0.4rem' }}>
+                {profile && (
+                  <img 
+                    src={profile?.avatar_url || `https://api.dicebear.com/9.x/adventurer/svg?seed=${profile?.name || 'User'}`} 
+                    alt="Аватар" 
+                    style={{ width: '1.6rem', height: '1.6rem', borderRadius: '50%', objectFit: 'cover' }} 
+                  />
+                )}
                 {profile?.name || 'Профиль'}
               </button>
-              <button type="button" className="ghost-button" onClick={handleLogout} title="Log out">
+              <button type="button" className="ghost-button" onClick={handleLogout} title="Выйти">
                 <Icon name="logout" />
               </button>
             </>
-          ) : (
-            <button type="button" className="primary-button compact-button" onClick={() => navigate('/auth')}>
-              Открыть аккаунт
-            </button>
-          )}
+          ) : null}
         </div>
       </header>
 

@@ -121,8 +121,10 @@ func main() {
 	mux.Handle("/me/created-courses", authMiddleware(http.HandlerFunc(courseHandler.GetCreatedCourses)))
 	mux.Handle("/me/reports/export", authMiddleware(http.HandlerFunc(courseHandler.ExportReport)))
 
+	// Public Routes
+	mux.Handle("/users", http.HandlerFunc(userHandler.GetUser))
+
 	// Profile Protected Routes
-	mux.Handle("/users", authMiddleware(http.HandlerFunc(userHandler.GetUser)))
 	mux.Handle("/me", authMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
@@ -138,7 +140,11 @@ func main() {
 
 	// Start Server
 	fmt.Printf("Server started on port %s\n", cfg.App.Port)
-	if err := http.ListenAndServe(":"+cfg.App.Port, mux); err != nil {
+	
+	// Wrap mux with global middlewares
+	handler := controller.CORSMiddleware(controller.JSONMiddleware(mux))
+	
+	if err := http.ListenAndServe(":"+cfg.App.Port, handler); err != nil {
 		log.Fatal(err)
 	}
 }

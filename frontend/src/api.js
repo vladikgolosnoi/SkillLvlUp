@@ -52,7 +52,8 @@ export function createApiClient(baseUrl, getToken) {
       return null
     }
 
-    return response.json()
+    const text = await response.text()
+    return text ? JSON.parse(text) : null
   }
 
   return {
@@ -68,7 +69,7 @@ export function createApiClient(baseUrl, getToken) {
     getMe: () => request('/me', { auth: true }),
     updateMe: (body) => request('/me', { method: 'PATCH', auth: true, body }),
     deleteMe: (body) => request('/me', { method: 'DELETE', auth: true, body }),
-    getUser: (id) => request('/users', { auth: true, query: { id } }),
+    getUser: (id) => request('/users', { query: { id } }),
     enrollCourse: (id) => request('/courses/enroll', { method: 'POST', auth: true, query: { id } }),
     getMyCourses: () => request('/me/courses', { auth: true }),
     getCreatedCourses: () => request('/me/created-courses', { auth: true }),
